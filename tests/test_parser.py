@@ -143,6 +143,83 @@ class TestBaseParser(unittest.TestCase):
                 self.assertEqual(metadata[key], f"https://example.com/{key}")
         self.assertEqual(metadata["website"], "example.com/page")
 
+    def _parse_engage_topic(self, language_row=""):
+        api = MagicMock()
+        api.base_url = "https://discourse.example.com"
+        parser = EngagePages(
+            api=api,
+            category_id=1,
+            page_type="engage-pages",
+        )
+        topic = (
+            f"""<table>
+              <tr><th>Key</th><th>Value</th></tr>
+              <tr><td>path</td><td>example</td></tr>
+              {language_row}
+            </table>
+            <p>Page content</p>""",
+            None,
+            None,
+            None,
+            "2024-01-01T00:00:00Z",
+            "2024-01-02T00:00:00Z",
+            123,
+            "example",
+        )
+        return parser.parse_topics(topic)
+
+    def test_engage_language_defaults_to_english_when_missing(self):
+        metadata = self._parse_engage_topic()
+
+        self.assertEqual(metadata["language"], "en")
+
+    def test_engage_language_defaults_to_english_when_empty(self):
+        for value in (
+            "",
+            " ",
+            "&nbsp;",
+            "<br>",
+            "<span></span>",
+            "<span> </span>",
+            "<!-- empty -->",
+        ):
+            with self.subTest(value=value):
+                metadata = self._parse_engage_topic(
+                    f"<tr><td>language</td><td>{value}</td></tr>"
+                )
+
+                self.assertEqual(metadata["language"], "en")
+
+    def test_engage_language_is_mapped_to_code_when_set(self):
+        for value, expected in (
+            (" Español ", "es"),
+            ("<span>Fran<strong>çais</strong></span>", "fr"),
+            (" <strong>Español</strong> ", "es"),
+            ("Fran<strong>çais</strong>", "fr"),
+            ("<strong>Fran</strong>çais", "fr"),
+        ):
+            with self.subTest(value=value):
+                metadata = self._parse_engage_topic(
+                    f"<tr><td>language</td><td>{value}</td></tr>"
+                )
+
+                self.assertEqual(metadata["language"], expected)
+
+    def test_engage_language_code_is_kept_when_not_in_map(self):
+        for value, expected in (
+            ("nl", "nl"),
+            (" nl ", "nl"),
+            (" FR ", "FR"),
+            (" zh-TW ", "zh-TW"),
+            (" <span>zh-TW</span> ", "zh-TW"),
+        ):
+            with self.subTest(value=value):
+                metadata = self._parse_engage_topic(
+                    f"<tr><td>language</td><td>{value}</td></tr>"
+                )
+
+                self.assertEqual(metadata["language"], expected)
+
     def test_parser_username_link(self):
         discourse_api = DiscourseAPI("https://base.url", session=MagicMock())
 

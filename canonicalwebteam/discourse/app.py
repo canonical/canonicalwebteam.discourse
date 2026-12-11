@@ -16,6 +16,7 @@ from canonicalwebteam.discourse.exceptions import (
 from canonicalwebteam.discourse.models import _normalise_tags
 from canonicalwebteam.discourse.parsers.base_parser import (
     BaseParser,
+    DEFAULT_LANGUAGE,
     LANGUAGE_MAP,
     normalize_link,
 )
@@ -638,7 +639,9 @@ class EngagePages(BaseParser):
                     try:
                         key = row("td")[0].contents[0]
                         value = row("td")[1].contents
-                        if len(value) == 0:
+                        if key == "language":
+                            value = row("td")[1].get_text()
+                        elif len(value) == 0:
                             value = ""
                         elif len(value) > 0 and isinstance(
                             value[0], element.Tag
@@ -657,10 +660,14 @@ class EngagePages(BaseParser):
                         )
                         raise MetadataError(error_message)
 
-            if "language" in metadata:
+            language = metadata.get("language")
+            if language is None or not str(language).strip():
+                metadata["language"] = DEFAULT_LANGUAGE
+            else:
+                language = str(language).strip()
                 metadata["language"] = LANGUAGE_MAP.get(
-                    str(metadata["language"]).strip().lower(),
-                    metadata["language"],
+                    language.lower(),
+                    language,
                 )
 
             # Further metadata checks
