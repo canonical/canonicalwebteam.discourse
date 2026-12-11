@@ -1,3 +1,8 @@
+### 7.11.1 [11-12-2026]
+**Fixed** engage pages and case studies with no language
+- When the metadata table has no `language` row, or its value is empty,
+  `EngagePages` now defaults `language` to `en` instead of leaving it unset
+
 ### 7.11.0 [06-10-2026]
 **Added** `Articles` class and `DiscourseAPI.get_topic_list_by_tag`
 - `get_topic_list_by_tag(tag, page=0)` lists the topics with a tag from
