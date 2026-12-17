@@ -39,6 +39,9 @@ LANGUAGE_MAP = {
     "türkçe": "tr",
 }
 
+# Language code used when a page does not set one
+DEFAULT_LANGUAGE = "en"
+
 
 def normalize_link(link):
     """
